@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050a14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>JARVIS v2 — Your Personal AI Assistant</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#050a14;--panel:#0a1424;--panel2:#0e1c33;--line:#1a2f4d;--cyan:#00e5ff;--text:#e6f1ff;--muted:#8aa3c2;--green:#2ee6a8;--amber:#ffb020;--red:#ff5c7a;--radius:16px}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 700px at 50% -10%,#0d2342 0%,var(--bg) 60%);color:var(--text);min-height:100vh}
+  a{color:var(--cyan)} button{font-family:inherit;cursor:pointer}
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(5,10,20,.8);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20;flex-wrap:wrap;gap:8px}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-mark{width:38px;height:38px;border-radius:50%;border:2px solid var(--cyan);display:grid;place-items:center;font-weight:800;color:var(--cyan);box-shadow:0 0 18px rgba(0,229,255,.5);animation:pulse 3s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 12px rgba(0,229,255,.4)}50%{box-shadow:0 0 26px rgba(0,229,255,.8)}}
+  .logo h1{font-size:19px;letter-spacing:4px}.logo small{display:block;font-size:9px;letter-spacing:1px;color:var(--muted)}
+  .h-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pill{background:#0d2038;border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:7px 12px;font-size:12px;font-weight:700}
+  .pill.on{background:#0e2a1e;border-color:var(--green);color:var(--green)}
+  .pill.wake-on{background:#2a0e1e;border-color:var(--red);color:var(--red);animation:pulse 1.2s infinite}
+  .clock{text-align:right}.clock b{font-size:15px;color:var(--cyan)}.clock span{display:block;font-size:11px;color:var(--muted)}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:340px 1fr;gap:16px}
+  @media(max-width:820px){.wrap{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .orb-card{text-align:center}
+  .orb{width:190px;height:190px;margin:10px auto;border-radius:50%;position:relative;display:grid;place-items:center;background:radial-gradient(circle at 35% 35%,#123a5e,#050a14 70%);border:2px solid var(--cyan);box-shadow:0 0 40px rgba(0,229,255,.35), inset 0 0 40px rgba(0,229,255,.2)}
+  .orb::before{content:"";position:absolute;inset:14px;border-radius:50%;border:1px dashed rgba(0,229,255,.5);animation:spin 14s linear infinite}
+  .orb::after{content:"";position:absolute;inset:34px;border-radius:50%;border:1px solid rgba(0,229,255,.3);animation:spin 8s linear infinite reverse}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .orb-core{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#7df3ff,#00b8d4 60%,#0077a8);box-shadow:0 0 30px var(--cyan);transition:transform .2s}
+  .orb.listening .orb-core{animation:beat .7s infinite}.orb.speaking .orb-core{animation:beat .35s infinite}
+  @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+  .orb-label{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+  .wave{display:flex;gap:4px;justify-content:center;height:26px;align-items:center;margin:10px 0}
+  .wave i{width:5px;background:var(--cyan);border-radius:3px;height:6px}
+  .wave.on i{animation:wv .8s infinite ease-in-out}
+  .wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}.wave i:nth-child(6){animation-delay:.5s}.wave i:nth-child(7){animation-delay:.6s}
+  @keyframes wv{0%,100%{height:6px}50%{height:24px}}
+  .mic-btn{width:76px;height:76px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--cyan),#0077a8);color:#001018;font-size:30px;box-shadow:0 8px 28px rgba(0,229,255,.45);margin:6px auto;display:grid;place-items:center}
+  .mic-btn:active{transform:scale(.95)}.mic-btn.listening{background:linear-gradient(135deg,var(--red),#c2183a);color:#fff;animation:pulse 1s infinite}
+  .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .quick button{background:#0d2038;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 8px;font-size:13px}
+  .quick button:hover{border-color:var(--cyan)}
+  .greet{font-size:14px;color:var(--muted);line-height:1.5;margin-top:12px}.greet b{color:var(--text)}
+  .safety-banner{background:#0e2a1e;border:1px solid #1d5c42;border-radius:12px;padding:10px 12px;font-size:12px;color:var(--green);margin-top:12px;line-height:1.5;text-align:left}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs button{flex:1;min-width:85px;background:#0d2038;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:11px 6px;font-size:13px;font-weight:600}
+  .tabs button.active{background:var(--cyan);color:#001018;border-color:var(--cyan)}
+  .panel{display:none}.panel.active{display:block}
+  .chat-box{height:440px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:4px}
+  .msg{max-width:88%;padding:12px 14px;border-radius:16px;line-height:1.6;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+  .msg.user{align-self:flex-end;background:linear-gradient(135deg,#0e4a63,#0a2f47);border:1px solid #155e7a;border-bottom-right-radius:4px}
+  .msg.jarvis{align-self:flex-start;background:#0d2038;border:1px solid var(--line);border-bottom-left-radius:4px}
+  .msg .who{font-size:10px;letter-spacing:1px;color:var(--cyan);display:block;margin-bottom:4px;font-weight:700}
+  .confirm-card{background:#081426;border:1px solid var(--amber);border-radius:12px;padding:12px;margin-top:8px}
+  .confirm-card p{font-size:13px;line-height:1.6;color:var(--text)}
+  .confirm-card .row{display:flex;gap:8px;margin-top:10px}
+  .confirm-card button{flex:1;border-radius:10px;padding:10px;font-weight:700;font-size:13px;border:none}
+  .btn-yes{background:var(--green);color:#001018}.btn-no{background:none;border:1px solid var(--line)!important;color:var(--muted)}
+  .input-row{display:flex;gap:8px;margin-top:12px}
+  .input-row input{flex:1;background:#081426;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px 14px;font-size:14px;outline:none}
+  .input-row input:focus{border-color:var(--cyan)}
+  .send{background:var(--cyan);color:#001018;border:none;border-radius:12px;padding:0 20px;font-weight:700}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .task-form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .task-form input{background:#081426;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font-size:14px}
+  .task-form input{flex:1;min-width:150px}.task-form button{background:var(--cyan);color:#001018;border:none;border-radius:10px;padding:11px 16px;font-weight:700}
+  .task{display:flex;align-items:center;gap:10px;background:#0d2038;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+  .task.done{opacity:.55}.task.done .t{text-decoration:line-through}.task .t{flex:1;font-size:14px}.task .when{font-size:11px;color:var(--amber)}
+  .task button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 10px;font-size:12px}
+  .empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:14px;line-height:1.6}
+  .app-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.app-grid{grid-template-columns:1fr}}
+  .app-card{background:#0d2038;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .app-card h3{font-size:15px;margin-bottom:4px}.app-card p{font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:10px}
+  .badge{display:inline-block;font-size:10px;padding:3px 8px;border-radius:20px;background:#123a2a;color:var(--green);border:1px solid #1d5c42;margin-bottom:8px}
+  .badge.soon{background:#2a230f;color:var(--amber);border-color:#5c4a1d}
+  .app-card .row{display:flex;gap:6px;flex-wrap:wrap}
+  .app-card .row button{background:var(--cyan);color:#001018;border:none;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700}
+  .app-card .row button.ghost{background:none;border:1px solid var(--line);color:var(--text)}
+  .field{margin-bottom:14px}.field label{display:block;font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
+  .field input,.field select{width:100%;background:#081426;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px;font-size:14px}
+  .field small{display:block;color:var(--muted);font-size:12px;margin-top:5px;line-height:1.5}
+  .btn{background:var(--cyan);color:#001018;border:none;border-radius:10px;padding:12px 18px;font-weight:700;font-size:14px}
+  .btn.ghost{background:none;border:1px solid var(--line);color:var(--text)}.btn.danger{background:none;border:1px solid #5c1d2e;color:var(--red)}
+  .steps{background:#081426;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px;line-height:1.7;color:var(--muted);margin-top:10px}
+  .steps b{color:var(--text)}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:18px;line-height:1.6}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0e2a1e;border:1px solid var(--green);color:var(--text);padding:12px 18px;border-radius:12px;font-size:14px;z-index:50;display:none;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="logo-mark">J</div><div><h1>JARVIS</h1><small>JUST A RATHER VERY INTELLIGENT SYSTEM · v2</small></div></div>
+  <div class="h-actions">
+    <button class="pill" id="wakePill" onclick="toggleWake()">👂 Wake Word: OFF</button>
+    <button class="pill on" id="privacyPill" onclick="togglePrivacy()">🛡️ Privacy: ON</button>
+    <div class="clock"><b id="clock">--:--</b><span id="dateLine">—</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card orb-card">
+    <div class="orb-label">J.A.R.V.I.S Core</div>
+    <div class="orb" id="orb"><div class="orb-core"></div></div>
+    <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <button class="mic-btn" id="micBtn" title="Tap to talk">🎤</button>
+    <div class="orb-label" id="micLabel">Tap mic &amp; speak</div>
+    <div id="wakeDebug" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:18px;line-height:1.5">👂 Wake Word is OFF. Enable it in Settings to say "Hey Jarvis".</div>
+    <div style="margin-top:8px"><button class="pill" onclick="testWake()">🧪 Test Wake Word (5 sec)</button></div>
+    <div class="greet" id="greetText"></div>
+    <div class="quick">
+      <button onclick="quickAsk('Evaluate my idea: an app that helps students in Gujarat learn English speaking')">💡 Evaluate my idea</button>
+      <button onclick="quickAsk('What is my schedule today?')">📅 My schedule</button>
+      <button onclick="switchTab('schedule')">➕ Add task</button>
+      <button onclick="switchTab('apps')">🔗 Connect apps</button>
+    </div>
+    <div class="safety-banner">🛡️ <b>Safe by design:</b> Jarvis NEVER sends messages, emails, or posts without your tap on <b>Confirm</b>. Tasks and contacts are stored in this browser. Browser speech recognition may send audio to a provider. Mic listens only when enabled.</div>
+    <div class="hint">📱 <b>Install:</b> Browser menu → <b>Install app / Add to Home Screen</b>. Works on phone + laptop like openJarvis. See INSTALL guide for GitHub + APK/EXE.</div>
+  </div>
+
+  <div>
+    <div class="tabs">
+      <button class="active" data-tab="chat" onclick="switchTab('chat')">💬 Chat</button>
+      <button data-tab="schedule" onclick="switchTab('schedule')">📋 Schedule <span id="taskCount"></span></button>
+      <button data-tab="apps" onclick="switchTab('apps')">🔗 Apps</button>
+      <button data-tab="settings" onclick="switchTab('settings')">⚙️ Voice &amp; Brain</button>
+    </div>
+
+    <div class="panel active" id="panel-chat">
+      <div class="card">
+        <div class="chat-box" id="chatBox"></div>
+        <div class="input-row">
+          <input id="chatInput" placeholder="Type or speak to Jarvis… e.g. evaluate my idea: ..." onkeydown="if(event.key==='Enter')sendText()">
+          <button class="send" onclick="sendText()">Send</button>
+        </div>
+        <div class="hint">Try: <b>"evaluate my idea: ..."</b> • <b>"how can I make my idea better?"</b> • <b>"send whatsapp message to Rahul saying hello"</b> (asks confirmation first!) • <b>"remind me to study at 7 pm"</b> • <b>"help"</b></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-schedule">
+      <div class="card">
+        <h3 style="margin-bottom:12px">📋 Your Schedule &amp; Tasks</h3>
+        <div class="task-form"><input id="taskText" placeholder="Task name — e.g. Call client"><input id="taskTime" type="datetime-local"><button onclick="addTaskFromForm()">Add</button></div>
+        <div id="taskList"></div>
+        <div class="hint">Jarvis speaks + notifies you when a task time arrives (keep tab open). Voice: <i>"remind me to … at …"</i></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-apps">
+      <div class="card">
+        <h3 style="margin-bottom:6px">🔗 Connected Apps — Safe Mode</h3>
+        <p style="color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:14px">Every action asks for your <b>Confirm</b> first. Jarvis never acts on its own. Say e.g. <i>"send whatsapp message to Rahul saying I am coming"</i> — Jarvis will show a confirmation card. Nothing is sent until you tap Confirm.</p>
+        <div class="app-grid">
+          <div class="app-card"><span class="badge">● READY · CONFIRM FIRST</span><h3>💬 WhatsApp</h3><p>Send messages by voice/text. Always shows confirmation. Your contacts stay on this device.</p><div class="row"><button onclick="quickAsk('Send whatsapp message to Rahul saying hello, this is from Jarvis')">Try WhatsApp</button><button class="ghost" onclick="manageContacts()">👥 Contacts</button></div></div>
+          <div class="app-card"><span class="badge">● READY · CONFIRM FIRST</span><h3>📅 Google Calendar</h3><p>Add events to your real Google Calendar. Jarvis asks before opening.</p><div class="row"><button onclick="addToGoogleCalendar()">+ Add event</button></div></div>
+          <div class="app-card"><span class="badge">● READY · CONFIRM FIRST</span><h3>✉️ Gmail</h3><p>Compose emails. Jarvis drafts, you review, you send.</p><div class="row"><button onclick="composeGmail()">✉️ Compose</button></div></div>
+          <div class="app-card"><span class="badge">● READY</span><h3>✈️ Telegram</h3><p>Open Telegram to message anyone.</p><div class="row"><button onclick="window.open('https://telegram.org','_blank')">Open Telegram</button></div></div>
+          <div class="app-card"><span class="badge soon">◐ PHASE 2</span><h3>📝 Notion + Full Google Sync</h3><p>Auto-read Calendar/Gmail, cloud sync phone+laptop. Needs login — Phase 2.</p><div class="row"><button class="ghost" onclick="toast('Phase 2 roadmap in README')">See roadmap</button></div></div>
+          <div class="app-card"><span class="badge">🛡️ PRIVACY</span><h3>🔒 Your data</h3><p>Tasks, contacts &amp; API key are stored in this browser. Voice recognition may use a remote provider; Gemini and app links transmit data when used. Clear local data in Settings.</p><div class="row"><button class="ghost" onclick="switchTab('settings')">Privacy settings</button></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-settings">
+      <div class="card">
+        <h3 style="margin-bottom:14px">⚙️ Voice, Brain &amp; Safety</h3>
+        <div class="field"><label>Your name</label><input id="nameInput" placeholder="e.g. Aarav"></div>
+        <div class="field"><label>🎙️ Voice style (Iron Man Jarvis)</label>
+          <select id="voiceStyle"><option value="jarvis">🎩 Jarvis — British butler (recommended)</option><option value="friendly">😊 Friendly assistant</option><option value="calm">🧘 Calm &amp; slow</option></select>
+          <small>Jarvis style picks a British male voice (en-GB) with slower, formal delivery and calls you "Sir". Best in Chrome.</small>
+        </div>
+        <div class="field"><label>Address me as</label>
+          <select id="callSir"><option value="on">🎩 "Sir" (like Iron Man)</option><option value="off">👤 By my name</option></select>
+        </div>
+        <div class="field"><label>Voice replies</label><select id="voiceToggle"><option value="on">🔊 On</option><option value="off">🔇 Off — text only</option></select></div>
+        <div class="field"><label>🧠 Gemini API Key (Free — for advanced idea coaching)</label><input id="geminiKey" type="password" placeholder="Paste free Gemini key (optional)">
+          <small>Without key: advanced offline idea coach. With key: even deeper analysis. Key stays in this browser only.</small></div>
+        <div class="field"><label>👂 Wake Word</label>
+          <select id="wakeToggle"><option value="off">Off — tap mic to talk</option><option value="on">On — say "Hey Jarvis" to wake</option></select>
+          <small>Chrome only. Mic listens in background while tab is open. Tap OFF anytime to stop listening instantly.</small></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" onclick="saveSettings()">💾 Save</button>
+          <button class="btn ghost" onclick="testVoice()">🔊 Test Jarvis voice</button>
+          <button class="btn ghost" onclick="testBrain()">🧪 Test brain</button>
+          <button class="btn danger" onclick="clearAll()">🗑 Clear all data</button>
+        </div>
+        <div class="steps"><b>👂 Wake Word not working? Do this checklist:</b><br>
+          1. Open the app in Chrome using an <b>HTTPS link</b> such as GitHub Pages, or localhost. The file preview may not permit microphone access.<br>
+          2. Click <b>🧪 Test Wake Word</b> under the mic → say "Hey Jarvis" → watch the debug line: it must show 🎧 I hear: "hey Jarvis".<br>
+          3. If test fails: click lock icon in address bar → Site settings → <b>Microphone → Allow</b> → reload page.<br>
+          4. Speak <b>clearly &amp; close</b> to mic, quiet room. Try "Hey Jarvis" (not just "Jarvis").<br>
+          5. Keep the app open and in the foreground. Recognition availability and accuracy depend on your browser and device.<br>
+          6. If debug shows nothing at all: mic is blocked by OS/browser — fix permission first.</div>
+        <div class="steps"><b>🔑 Free Gemini key (2 mins):</b> <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> → Create API key → paste above → Save.</div>
+        <div class="steps"><b>🛡️ Safety rules (hard-coded):</b><br>• Never sends WhatsApp/email/calendar without your <b>Confirm</b> tap<br>• Browser speech recognition may send audio to its provider even with Privacy ON<br>• Gemini sends prompts when Privacy is OFF and a key is configured; app links share data with those services<br>• Mic off by default; Wake Word only when you enable it<br>• Set Wake Word OFF to stop wake listening; tap the mic again to stop manual listening</div>
+      </div>
+    </div>
+  </div>
+</div>
+<footer>JARVIS v2.0 — Safe, private, installable • Phase 2: cloud sync + Google login • Phase 3: Android APK + Windows app<br>Speech recognition may send audio to your browser provider. Gemini sends prompts when enabled.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- State ----------
+const LS_TASKS='jarvis_tasks_v2', LS_SET='jarvis_settings_v2', LS_CONTACTS='jarvis_contacts_v2';
+let tasks=JSON.parse(localStorage.getItem(LS_TASKS)||'[]');
+let contacts=JSON.parse(localStorage.getItem(LS_CONTACTS)||'{}');
+let settings=Object.assign({name:'',geminiKey:'',voice:'on',voiceStyle:'jarvis',callSir:'on',wake:'off',privacy:true},JSON.parse(localStorage.getItem(LS_SET)||'{}'));
+let history=[];
+const $=id=>document.getElementById(id);
+const chatBox=$('chatBox'),orb=$('orb'),wave=$('wave'),micBtn=$('micBtn'),micLabel=$('micLabel');
+
+function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('dateLine').textContent=d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'});}
+tick();setInterval(tick,1000);
+function switchTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===n));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+n));}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',3400);}
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function addMsg(who,text){const d=document.createElement('div');d.className='msg '+who;d.innerHTML='<span class="who">'+(who==='user'?'YOU':'JARVIS')+'</span>'+escapeHtml(text);chatBox.appendChild(d);chatBox.scrollTop=chatBox.scrollHeight;return d;}
+function name(){return settings.name||'Sir';}
+function sir(){return settings.callSir==='on'?'Sir':name();}
+
+// ---------- Jarvis Voice (Iron Man style) ----------
+let jarvisVoice=null;
+function pickVoice(){
+  const vs=speechSynthesis.getVoices(); if(!vs.length) return;
+  const prefs=[
+    v=>/en-GB/i.test(v.lang)&&/Daniel|Google UK English Male|Ryan|Arthur|George/i.test(v.name),
+    v=>/en-GB/i.test(v.lang),
+    v=>/en-US/i.test(v.lang)&&/Google US English|David|Guy|Christopher/i.test(v.name),
+    v=>/male/i.test(v.name)
+  ];
+  for(const p of prefs){const v=vs.find(p);if(v){jarvisVoice=v;return;}}
+  jarvisVoice=vs[0];
+}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function speak(text){
+  if(settings.voice!=='on')return;
+  try{
+    // Do not let wake recognition transcribe Jarvis's own voice.
+    if(wakeMode && !awaitingCommand) stopWakeLoop();
+    speechSynthesis.cancel();
+    const clean=text.replace(/[*#`>]/g,'').replace(/(\d+)\//g,'$1 out of ');
+    const u=new SpeechSynthesisUtterance(clean);
+    if(jarvisVoice)u.voice=jarvisVoice;
+    if(settings.voiceStyle==='jarvis'){u.lang='en-GB';u.pitch=0.85;u.rate=0.92;}
+    else if(settings.voiceStyle==='calm'){u.pitch=0.9;u.rate=0.82;}
+    else{u.pitch=1.05;u.rate=1.0;}
+    orb.classList.add('speaking');wave.classList.add('on');
+    const finished=()=>{orb.classList.remove('speaking');wave.classList.remove('on');if(wakeMode&&!awaitingCommand)queueWake();};
+    u.onend=finished;u.onerror=finished;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function testVoice(){speak(`At your service, ${sir()}. I am Jarvis, running in British butler mode. How may I assist you today?`);}
+
+// ---------- Speech Recognition ----------
+// Browser speech recognition may use a remote provider; ask before activating it.
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recog=null,listening=false,wakeMode=false,awaitingCommand=false,wakeRecog=null;
+let wakeRestartTimer=null, recognitionSession=0, voiceConsent=false;
+function wakeDebug(msg){const el=$('wakeDebug');if(el)el.textContent=msg;}
+function consentToSpeech(){
+  if(voiceConsent)return true;
+  voiceConsent=confirm('Voice recognition may send microphone audio to your browser or speech provider, even with Privacy ON. Internet may be needed. Enable voice recognition?');
+  return voiceConsent;
+}
+function stopWakeLoop(){
+  clearTimeout(wakeRestartTimer);
+  ++recognitionSession;
+  const r=wakeRecog;wakeRecog=null;
+  if(r){try{r.abort();}catch(e){}}
+}
+function stopAllRecognition(){
+  stopWakeLoop();
+  if(recog){try{recog.abort();}catch(e){}recog=null;}
+  listening=false;awaitingCommand=false;
+  micBtn.classList.remove('listening');orb.classList.remove('listening');wave.classList.remove('on');
+}
+function toggleMic(){
+  if(!SR){toast('Speech recognition is unavailable in this browser. Try Chrome.');return;}
+  if(listening){if(recog)recog.stop();return;}
+  if(!consentToSpeech())return;
+  // Manual mic and wake recognition cannot run concurrently.
+  stopAllRecognition();
+  const r=recog=new SR();r.lang='en-IN';r.interimResults=false;
+  r.onstart=()=>{if(recog!==r)return;listening=true;micBtn.classList.add('listening');orb.classList.add('listening');wave.classList.add('on');micLabel.textContent='Listening… speak now';};
+  r.onresult=e=>{if(recog!==r)return;const text=e.results[e.resultIndex][0].transcript.trim();if(text){wakeDebug('🎤 Heard: '+text);handleUser(text);}};
+  r.onerror=e=>{if(recog===r)wakeDebug('Mic error: '+e.error+'. Check microphone permission and connection.');};
+  r.onend=()=>{if(recog!==r)return;recog=null;listening=false;micBtn.classList.remove('listening');orb.classList.remove('listening');wave.classList.remove('on');micLabel.textContent=wakeMode?'Wake Word ON — say “Hey Jarvis”':'Tap mic & speak';if(wakeMode)queueWake();};
+  try{r.start();}catch(e){recog=null;wakeDebug('Could not start microphone: '+e.message);if(wakeMode)queueWake();}
+}
+micBtn.onclick=toggleMic;
+function toggleWake(){const sel=$('wakeToggle');sel.value=sel.value==='on'?'off':'on';applyWake();}
+function setWakeOff(message){
+  wakeMode=false;stopAllRecognition();$('wakeToggle').value='off';$('wakePill').textContent='👂 Wake Word: OFF';$('wakePill').classList.remove('wake-on');micLabel.textContent='Tap mic & speak';wakeDebug(message||'Wake Word is OFF.');
+}
+function applyWake(){
+  if($('wakeToggle').value!=='on'){setWakeOff();return;}
+  if(!SR){setWakeOff('Speech recognition unavailable. Try Chrome on an HTTPS site.');return;}
+  if(!window.isSecureContext){setWakeOff('Microphone needs HTTPS or localhost. Open the app outside the file preview.');return;}
+  if(!consentToSpeech()){setWakeOff('Voice recognition not enabled.');return;}
+  stopAllRecognition();wakeMode=true;
+  $('wakePill').textContent='👂 Wake Word: ON';$('wakePill').classList.add('wake-on');
+  micLabel.textContent='Wake Word ON — say “Hey Jarvis”';
+  wakeDebug('Starting microphone. Allow access if prompted.');startWakeLoop();
+}
+function queueWake(){clearTimeout(wakeRestartTimer);if(wakeMode&&!recog)wakeRestartTimer=setTimeout(startWakeLoop,700);}
+function startWakeLoop(){
+  if(!wakeMode||recog||wakeRecog)return;
+  if('speechSynthesis' in window && speechSynthesis.speaking){queueWake();return;}
+  const session=++recognitionSession, r=wakeRecog=new SR();
+  r.lang='en-IN';r.continuous=true;r.interimResults=true;
+  let detected=false,fatal=false;
+  r.onstart=()=>{if(session===recognitionSession)wakeDebug('👂 Listening — say “Hey Jarvis”.');};
+  r.onresult=e=>{
+    if(session!==recognitionSession||detected)return;
+    // Examine only changed results, not previous final results.
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const heard=e.results[i][0].transcript.trim();
+      if(heard)wakeDebug('🎧 Heard: '+heard);
+      const match=heard.match(/\b(?:hey|hi|okay|ok)\s+jarvis\b/i);
+      if(!match)continue;
+      detected=true;awaitingCommand=true;
+      const rest=heard.slice(match.index+match[0].length).trim();
+      // Command is only accepted if this is a final transcript; otherwise ask again.
+      if(rest && e.results[i].isFinal){awaitingCommand=false;wakeDebug('Wake word detected. Processing command.');handleUser(rest);}
+      else{wakeDebug('✅ Awake! Speak your command after the prompt.');micLabel.textContent='Jarvis awake — speak your command';}
+      try{r.stop();}catch(err){}
+      break;
+    }
+  };
+  r.onerror=e=>{
+    if(session!==recognitionSession)return;
+    if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){
+      fatal=true;setWakeOff('Microphone error: '+e.error+'. Check browser and device microphone permissions.');
+    }else if(e.error==='network'){
+      fatal=true;setWakeOff('Speech recognition network error. Check internet access, then enable Wake Word again.');
+    }else if(e.error!=='no-speech'&&e.error!=='aborted')wakeDebug('Recognition error: '+e.error+'. Retrying…');
+  };
+  r.onend=()=>{
+    if(session!==recognitionSession)return;
+    wakeRecog=null;if(!wakeMode||fatal)return;
+    if(awaitingCommand)listenForCommand();else queueWake();
+  };
+  try{r.start();}catch(e){wakeRecog=null;setWakeOff('Could not start recognition: '+e.message);}
+}
+function listenForCommand(){
+  if(!wakeMode||!awaitingCommand)return;
+  const session=++recognitionSession,r=wakeRecog=new SR();
+  r.lang='en-IN';r.interimResults=true;r.continuous=false;
+  let handled=false;
+  r.onstart=()=>{if(session===recognitionSession)wakeDebug('✅ Awake — speak your command now.');};
+  r.onresult=e=>{
+    if(session!==recognitionSession||handled)return;
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const text=e.results[i][0].transcript.trim();if(text)wakeDebug('🎧 Command: '+text);
+      if(e.results[i].isFinal&&text){handled=true;awaitingCommand=false;handleUser(text);break;}
+    }
+  };
+  r.onerror=e=>{if(session!==recognitionSession)return;awaitingCommand=false;if(['not-allowed','service-not-allowed','audio-capture','network'].includes(e.error))setWakeOff('Command recognition error: '+e.error+'. Check permission and connection.');else wakeDebug('No command recognised. Say “Hey Jarvis” again.');};
+  r.onend=()=>{if(session!==recognitionSession)return;wakeRecog=null;awaitingCommand=false;micLabel.textContent='Wake Word ON — say “Hey Jarvis”';if(wakeMode)queueWake();};
+  try{r.start();}catch(e){wakeRecog=null;awaitingCommand=false;wakeDebug('Could not listen for command: '+e.message);queueWake();}
+}
+function testWake(){
+  if(wakeMode){wakeDebug('Wake Word is already on. Say “Hey Jarvis” and watch this line.');return;}
+  if(!SR){wakeDebug('Speech recognition unavailable in this browser. Try Chrome on HTTPS.');return;}
+  if(!consentToSpeech())return;
+  stopAllRecognition();const r=recog=new SR();r.lang='en-IN';r.interimResults=true;r.continuous=false;
+  let heard='',passed=false,timer,testError='';
+  r.onstart=()=>{wakeDebug('Test listening — say “Hey Jarvis” now.');timer=setTimeout(()=>{try{r.stop();}catch(e){}},5000);};
+  r.onresult=e=>{if(recog!==r)return;heard=e.results[e.resultIndex][0].transcript.trim();wakeDebug('Test heard: '+heard);if(/\b(?:hey|hi|okay|ok)\s+jarvis\b/i.test(heard)){passed=true;try{r.stop();}catch(e){}}};
+  r.onerror=e=>{if(recog===r){testError=e.error;wakeDebug('Test error: '+e.error+'. Check microphone permissions and connection.');}};
+  r.onend=()=>{clearTimeout(timer);if(recog!==r)return;recog=null;if(testError)wakeDebug('Test error: '+testError+'. Check microphone permissions and connection.');else if(passed)wakeDebug('✅ Test detected: '+heard+'. Now enable Wake Word in Settings.');else if(heard)wakeDebug('Not detected. Heard: '+heard+'. Try again.');else wakeDebug('No speech detected. Check microphone permission and connection.');};
+  try{r.start();}catch(e){recog=null;wakeDebug('Could not start test: '+e.message);}
+}
+function togglePrivacy(){
+  settings.privacy=!settings.privacy; saveSettings(true);
+  const p=$('privacyPill'); p.textContent=settings.privacy?'🛡️ Privacy: ON':'🛡️ Privacy: OFF'; p.classList.toggle('on',settings.privacy);
+  toast(settings.privacy?'🛡️ Privacy ON — Gemini calls disabled. Browser speech may still use a remote service.':'Privacy OFF — Gemini allowed (only if key set); prompts may leave this device.');
+  if(!settings.privacy) toast('⚠️ Privacy OFF: Gemini calls enabled. Keep ON for max safety.');
+}
+
+// ---------- Send / Handle ----------
+function sendText(){const v=$('chatInput').value.trim();if(!v)return;$('chatInput').value='';handleUser(v);}
+function quickAsk(q){switchTab('chat');handleUser(q);}
+async function handleUser(text){
+  addMsg('user',text); history.push({role:'user',text});
+  const reply=await getReply(text);
+  if(reply && !reply.__card){ addMsg('jarvis',reply); speak(reply); }
+  history.push({role:'jarvis',text:typeof reply==='string'?reply:'[action]'});
+  renderTasks();
+}
+
+async function getReply(text){
+  const t=text.toLowerCase().trim();
+  // WhatsApp (SAFE: confirm first, never auto-send)
+  const wa=tryParseWhatsApp(text);
+  if(wa) return wa;
+  // Tasks
+  const tr=tryParseTask(text); if(tr)return tr;
+  if(/what.*(schedule|tasks|today|agenda)|show.*tasks|list.*tasks/.test(t)){
+    if(!tasks.length)return `You have no tasks scheduled yet, ${sir()}. Say: "Remind me to study at 7 pm" and I shall add it.`;
+    return `Your schedule, ${sir()}:\n\n`+tasks.filter(x=>!x.done).map((x,i)=>`${i+1}. ${x.title} — ${fmtTime(x.when)}`).join('\n');
+  }
+  // Idea evaluation (ADVANCED)
+  if(/evaluate my idea|evaluate.*idea|how is my idea|rate my idea|improve my idea|make.*idea.*better|idea.*better|suggest.*idea/.test(t)){
+    const idea=extractIdea(text);
+    if(settings.geminiKey && settings.privacy===false){
+      try{ return await callGeminiIdea(idea); }catch(e){ return offlineIdeaCoach(idea)+`\n\n(Gemini error: ${e.message} — showing offline coach.)`; }
+    }
+    return offlineIdeaCoach(idea);
+  }
+  if(/idea|brainstorm|startup|business|discuss/.test(t)){
+    if(settings.geminiKey && settings.privacy===false){ try{return await callGemini(text);}catch(e){} }
+    return offlineIdeaCoach(extractIdea(text));
+  }
+  if(/^(hi|hello|hey|namaste|good morning|good evening)\b/.test(t)){
+    const h=new Date().getHours();const g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+    return `${g}, ${sir()}. Splendid to see you. I can evaluate your ideas, schedule your work, or message your contacts — always with your confirmation. What shall we do?`;
+  }
+  if(/\b(time|date|day)\b/.test(t)&&/what|tell|current/.test(t)){const d=new Date();return `It is ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} on ${d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ${sir()}.`;}
+  if(/joke|funny/.test(t))return pick(["Very good, Sir. Why did the developer go broke? Because he used up all his cache.","Indeed, Sir. Why do programmers prefer dark mode? Because light attracts bugs.","Quite right, Sir. I told my computer I needed a break — now it will not stop sending me KitKat advertisements."]);
+  if(/who are you|your name/.test(t))return `I am Jarvis — Just A Rather Very Intelligent System, at your service, ${sir()}. I evaluate ideas, schedule your work, and connect your apps — safely, and only on your command.`;
+  if(/^help|what can you do/.test(t))return helpText();
+  if(/thank/.test(t))return `Always a pleasure, ${sir()}. Anything else?`;
+  if(settings.geminiKey && settings.privacy===false){ try{return await callGemini(text);}catch(e){return `I encountered an error with my Gemini brain, ${sir()} (${e.message}). Please check your key in Settings. My offline systems remain fully operational.`;} }
+  return `Very good, ${sir()}. "${text}" — I am currently in offline mode. For a full expert answer, add your free Gemini key in Settings, or ask me to evaluate an idea, schedule a task, or say "help" to see my capabilities.`;
+}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function helpText(){return `At your service, ${sir()}. My capabilities:\n\n🎤 TALK: Tap mic, or enable Wake Word and say "Hey Jarvis".\n💡 IDEA COACH: "Evaluate my idea: ..." — I give strengths, weaknesses, improvements & a score.\n📋 SCHEDULE: "Remind me to call mom at 6 pm".\n💬 WHATSAPP: "Send whatsapp message to Rahul saying hello" — I ALWAYS ask for confirmation first.\n📅 TODAY: "What is my schedule today?"\n🛡️ SAFETY: I never send anything without your Confirm tap.\n\nHow may I assist?`;}
+function extractIdea(text){
+  let m=text.match(/(?:idea(?: is|:)?|about)\s*[:\-]?\s*(.+)/i);
+  if(m&&m[1].length>8)return m[1].trim();
+  m=text.match(/:\s*(.+)/); if(m)return m[1].trim();
+  return text;
+}
+
+// ---------- ADVANCED Idea Coach (offline) ----------
+function offlineIdeaCoach(idea){
+  const words=idea.split(/\s+/).length;
+  const score=Math.min(9,Math.max(4,Math.round(4+words/6)));
+  const hasProblem=/problem|help|solve|need|pain/.test(idea.toLowerCase());
+  const hasUser=/student|people|user|client|business|shop|farmer|teacher/.test(idea.toLowerCase());
+  return `💡 IDEA EVALUATION — At your service, ${sir()}\n\n📝 Your idea: "${idea}"\n\n⭐ OVERALL SCORE: ${score}/10\n${score>=7?'Strong concept, Sir. With refinement, this could be excellent.':'Promising start, Sir. Needs sharpening — see improvements below.'}\n\n✅ STRENGTHS:\n• Clear core concept — easy to explain to others\n• ${hasUser?'You have identified a target audience — excellent.':'Potential audience exists — define exactly WHO it serves'}\n• ${hasProblem?'You have identified a real problem — very good.':'Addresses a genuine need — validate with real people'}\n• Low cost to test a first version\n\n⚠️ WEAKNESSES / RISKS:\n• Competition: similar solutions may already exist — research them\n• Monetisation unclear: how will it earn money?\n• Execution risk: biggest risk is starting too big, too fast\n• Validation gap: idea is untested with real users\n\n🚀 HOW TO MAKE IT BETTER (5 improvements):\n1. NARROW THE USER: Pick ONE specific user (e.g. "Class 10 students in Gujarat") — not "everyone"\n2. ADD A UNIQUE TWIST: What makes yours 10x better than existing options? Name it clearly\n3. START WITH AN MVP: Smallest testable version in 7 days (even a WhatsApp group / Google Form)\n4. TALK TO 5 REAL PEOPLE: Ask "Would you pay ₹X for this?" — listen, do not pitch\n5. PRICING FROM DAY 1: Even ₹99/month proves willingness to pay\n\n🎯 MVP PLAN (next 7 days):\nDay 1-2: Interview 5 target users\nDay 3-4: Build simplest version (no-code is fine)\nDay 5-7: Test with 10 people, measure one metric\n\n⏭️ NEXT 24H ACTION: Write down your ONE target user + ONE problem in one sentence. Share it with me and I shall refine further.\n\n(Tip: Add free Gemini key in Settings for even deeper, personalised coaching.)`;
+}
+async function callGeminiIdea(idea){
+  const key=settings.geminiKey.trim();
+  const prompt=`You are JARVIS, a British butler AI assistant for ${name()}. Evaluate this idea with expert honesty. Structure your reply EXACTLY as:\n\n💡 IDEA EVALUATION\n📝 Summary (1 line)\n⭐ Score X/10 with reason\n✅ Strengths (3 bullets)\n⚠️ Weaknesses/Risks (3 bullets)\n🚀 5 concrete improvements to make it better\n🎯 MVP plan (3 steps)\n⏭️ Next 24h action\n\nBe specific, practical, and encouraging. Address user as Sir. Idea: "${idea}"`;
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.7,maxOutputTokens:900}})});
+  if(!r.ok)throw new Error('Gemini '+r.status);
+  const j=await r.json(); const out=j?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if(!out)throw new Error('empty response');
+  return out.trim();
+}
+async function callGemini(text){
+  const key=settings.geminiKey.trim();
+  const ctx=history.slice(-8).map(h=>h.role+': '+h.text).join('\n');
+  const prompt=`You are JARVIS, British butler AI assistant for ${name()}. Address him as Sir. Be concise, polite, insightful.\n\n${ctx}\n\nUser: ${text}\n\nReply as JARVIS:`;
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.7,maxOutputTokens:600}})});
+  if(!r.ok)throw new Error('Gemini '+r.status);
+  const j=await r.json(); const out=j?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if(!out)throw new Error('empty response');
+  return out.trim();
+}
+
+// ---------- WhatsApp SAFE (confirm first) ----------
+function tryParseWhatsApp(text){
+  const t=text;
+  let m=t.match(/(?:send|message|whatsapp).{0,30}?(?:to\s+)?([A-Za-z][A-Za-z ]{1,25}?)\s+(?:saying|say|message|:|—|-)\s*(.+)/i);
+  if(!m) m=t.match(/whatsapp\s+([A-Za-z][A-Za-z ]{1,25}?)\s*[:\-]\s*(.+)/i);
+  if(!m) return null;
+  const contact=m[1].trim(), msg=m[2].trim();
+  if(!contact||!msg) return null;
+  const number=contacts[contact.toLowerCase()]||'';
+  const card=document.createElement('div'); card.className='msg jarvis';
+  card.innerHTML=`<span class="who">JARVIS · CONFIRMATION REQUIRED</span>🛡️ I will <b>NOT</b> send anything yet, ${sir()}. Please review:<br><br>📱 <b>App:</b> WhatsApp<br>👤 <b>To:</b> ${escapeHtml(contact)} ${number?`(${escapeHtml(number)})`:'<i>(number not saved — I will ask)</i>'}<br>💬 <b>Message:</b> "${escapeHtml(msg)}"<br><div class="confirm-card"><p>Tap <b>Confirm &amp; Send</b> only if this is correct. Tap Cancel to stop.</p><div class="row"><button class="btn-yes" onclick="confirmWhatsApp('${escapeHtml(contact).replace(/'/g,"\\'")}','${escapeHtml(msg).replace(/'/g,"\\'")}')">✅ Confirm &amp; Send</button><button class="btn-no" onclick="this.closest('.msg').remove();toast('Cancelled — nothing sent.')">Cancel</button></div></div>`;
+  chatBox.appendChild(card); chatBox.scrollTop=chatBox.scrollHeight;
+  speak(`Confirmation required, ${sir()}. I have prepared a WhatsApp message to ${contact}. Please review and confirm before I send.`);
+  return {__card:true};
+}
+function confirmWhatsApp(contact,msg){
+  let num=contacts[contact.toLowerCase()];
+  if(!num){
+    num=prompt(`What is ${contact}'s WhatsApp number (with country code, e.g. 919876543210)?\nJarvis will save it ONLY on this device for next time.`);
+    if(!num){toast('Cancelled — number needed. Nothing sent.');return;}
+    num=num.replace(/\D/g,''); contacts[contact.toLowerCase()]=num; localStorage.setItem(LS_CONTACTS,JSON.stringify(contacts));
+  }
+  const url=`https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+  window.open(url,'_blank');
+  addMsg('jarvis',`✅ Opening WhatsApp to ${contact} with your message ready, ${sir()}. Press Send in WhatsApp to deliver — I never send on my own.`);
+  speak(`Opening WhatsApp, ${sir()}. Please press send in WhatsApp to deliver.`);
+}
+function manageContacts(){
+  const list=Object.entries(contacts).map(([k,v])=>`${k}: ${v}`).join('\n')||'No contacts saved yet.';
+  const add=prompt(`Saved contacts (on this device only):\n\n${list}\n\nAdd a contact as: Name, Number\n(e.g. Rahul, 919876543210)\nLeave blank to cancel.`);
+  if(!add)return;
+  const parts=add.split(','); if(parts.length>=2){contacts[parts[0].trim().toLowerCase()]=parts[1].trim().replace(/\D/g,'');localStorage.setItem(LS_CONTACTS,JSON.stringify(contacts));toast('✅ Contact saved on this device.');}
+}
+
+// ---------- Tasks ----------
+function tryParseTask(text){
+  const t=text.toLowerCase();
+  const m=t.match(/(?:remind me to|add task|add a task|schedule|remind me|please add)\s+(.+)/);
+  if(!m)return null;
+  let rest=m[1].replace(/\s+please$/,'').trim();
+  const when=parseWhen(rest);
+  const title=rest.replace(/(at|on)\s+(\d{1,2}(:\d{2})?\s*(am|pm)?|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday).*$/,'').replace(/\s+/g,' ').trim()||rest;
+  const task={id:Date.now(),title:cap(title),when:when?when.toISOString():null,done:false,notified:false};
+  tasks.push(task);saveTasks();
+  return `Very good, ${sir()}. I have added "${task.title}"${when?` for ${fmtTime(task.when)}`:''} to your schedule. I shall remind you when the time arrives.`;
+}
+function parseWhen(s){const now=new Date();let d=new Date(now);const tm=s.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);let has=false,hh=null,mm=0;if(tm){has=true;hh=parseInt(tm[1]);mm=tm[2]?parseInt(tm[2]):0;if(tm[3]==='pm'&&hh<12)hh+=12;if(tm[3]==='am'&&hh===12)hh=0;}if(/tomorrow/.test(s))d.setDate(d.getDate()+1);['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].forEach((dn,i)=>{if(s.includes(dn)){const diff=(i-now.getDay()+7)%7||7;d.setDate(d.getDate()+diff);}});if(has){d.setHours(hh,mm,0,0);if(d<=now&&!/tomorrow/.test(s))d.setDate(d.getDate()+1);return d;}if(/tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday/.test(s)){d.setHours(9,0,0,0);return d;}return null;}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function fmtTime(iso){if(!iso)return 'No time set';const d=new Date(iso);return d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})+' at '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function saveTasks(){localStorage.setItem(LS_TASKS,JSON.stringify(tasks));}
+function renderTasks(){const list=$('taskList');const open=tasks.filter(x=>!x.done).length;$('taskCount').textContent=open?`(${open})`:'';if(!tasks.length){list.innerHTML='<div class="empty">No tasks yet, Sir.<br>Say: <i>"Remind me to study at 7 pm"</i></div>';return;}list.innerHTML=[...tasks].sort((a,b)=>(a.when||'9999')<(b.when||'9999')?-1:1).map(x=>`<div class="task ${x.done?'done':''}"><span style="font-size:18px">${x.done?'✅':'⏳'}</span><div style="flex:1"><div class="t">${escapeHtml(x.title)}</div><div class="when">${fmtTime(x.when)}</div></div><button onclick="toggleTask(${x.id})">${x.done?'Undo':'Done'}</button><button onclick="delTask(${x.id})">🗑</button></div>`).join('');}
+function toggleTask(id){const x=tasks.find(t=>t.id===id);if(x){x.done=!x.done;saveTasks();renderTasks();}}
+function delTask(id){tasks=tasks.filter(t=>t.id!==id);saveTasks();renderTasks();}
+function addTaskFromForm(){const title=$('taskText').value.trim();if(!title){toast('Enter a task name');return;}const tv=$('taskTime').value;tasks.push({id:Date.now(),title,when:tv?new Date(tv).toISOString():null,done:false,notified:false});saveTasks();renderTasks();$('taskText').value='';$('taskTime').value='';toast('✅ Task added');speak('Task added, '+title);}
+setInterval(()=>{const now=new Date();tasks.forEach(x=>{if(x.when&&!x.done&&!x.notified&&new Date(x.when)<=now){x.notified=true;saveTasks();const msg=`⏰ Reminder, ${sir()}: ${x.title}`;toast(msg);speak(msg);if('Notification' in window&&Notification.permission==='granted')new Notification('JARVIS',{body:x.title});addMsg('jarvis',msg);}});},20000);
+if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+
+// ---------- Apps ----------
+function addToGoogleCalendar(){const title=prompt('Event title:','Team Meeting');if(!title)return;const s=new Date();s.setHours(s.getHours()+1,0,0,0);const e=new Date(s.getTime()+3600000);const f=d=>d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${f(s)}/${f(e)}`,'_blank');}
+function composeGmail(){const to=prompt('To (email):','');if(to===null)return;const su=prompt('Subject:','Hello');if(su===null)return;const bo=prompt('Message:','');if(bo===null)return;window.open(`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(to)}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(bo)}`,'_blank');}
+
+// ---------- Settings ----------
+function loadSettings(){$('nameInput').value=settings.name||'';$('geminiKey').value=settings.geminiKey||'';$('voiceToggle').value=settings.voice||'on';$('voiceStyle').value=settings.voiceStyle||'jarvis';$('callSir').value=settings.callSir||'on';$('wakeToggle').value=settings.wake||'off';const p=$('privacyPill');p.textContent=settings.privacy?'🛡️ Privacy: ON':'🛡️ Privacy: OFF';p.classList.toggle('on',settings.privacy);}
+function saveSettings(silent){settings.name=$('nameInput').value.trim();settings.geminiKey=$('geminiKey').value.trim();settings.voice=$('voiceToggle').value;settings.voiceStyle=$('voiceStyle').value;settings.callSir=$('callSir').value;settings.wake=$('wakeToggle').value;localStorage.setItem(LS_SET,JSON.stringify(settings));if(!silent){toast('💾 Saved, '+sir());speak('Settings saved, '+sir()+'.');greet();}}
+async function testBrain(){if(settings.privacy){toast('Turn Privacy OFF before testing Gemini.');return;}if(!settings.geminiKey){toast('Add Gemini key first');return;}toast('Testing…');try{const r=await callGemini('Say hello in one short sentence.');toast('✅ '+r);addMsg('jarvis',r);}catch(e){toast('❌ '+e.message);}}
+function clearAll(){if(confirm('Delete ALL tasks, contacts & settings?')){localStorage.removeItem(LS_TASKS);localStorage.removeItem(LS_SET);localStorage.removeItem(LS_CONTACTS);location.reload();}}
+function greet(){const h=new Date().getHours();const g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';$('greetText').innerHTML=`${g}, <b>${escapeHtml(sir())}</b>! At your service. Tap mic, or enable <b>Wake Word</b> and say <i>"Hey Jarvis"</i>. I evaluate ideas, schedule work, and message contacts — <b>always with your confirmation</b>.`;}
+$('wakeToggle').addEventListener('change',applyWake);
+
+// ---------- Init ----------
+loadSettings();renderTasks();greet();
+$('wakeToggle').value='off'; // Never start listening automatically on reload.
+addMsg('jarvis',`Good day, ${sir()}. I am Jarvis, at your service. 🤖\n\nI can:\n• Evaluate your ideas — strengths, weaknesses, improvements & score\n• Schedule your work with voice reminders\n• Send WhatsApp messages — ONLY after your confirmation\n• Wake on "Hey Jarvis" (enable Wake Word in Settings)\n\n${settings.geminiKey&&!settings.privacy?'My Gemini brain is enabled. 🧠':'Tip: For deeper idea coaching, add a Gemini key and turn Privacy OFF; prompts will leave your device.'}\n\nHow may I assist you today?`);
+speak(`Good day, ${sir()}. I am Jarvis, at your service. How may I assist you today?`);
+
+// PWA service worker
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+</script>
+</body>
+</html>
