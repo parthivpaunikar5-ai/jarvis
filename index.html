@@ -113,7 +113,12 @@
     <button class="mic-btn" id="micBtn" title="Tap to talk">🎤</button>
     <div class="orb-label" id="micLabel">Tap mic &amp; speak</div>
     <div id="wakeDebug" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:18px;line-height:1.5">👂 Wake Word is OFF. Enable it in Settings to say "Hey Jarvis".</div>
-    <div style="margin-top:8px"><button class="pill" onclick="testWake()">🧪 Test Wake Word (5 sec)</button></div>
+    <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button class="pill" onclick="testWake()">🧪 Test Wake Word</button>
+      <button class="pill" onclick="stopSpeaking()">⏹ Stop speaking</button>
+      <button class="pill" id="interruptButton" onclick="toggleInterruption()">🎙️ Enable sound interruption</button>
+    </div>
+    <div id="interruptStatus" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">Sound interruption OFF. Enable to interrupt JARVIS by speaking; background noise can also stop it.</div>
     <div class="greet" id="greetText"></div>
     <div class="quick">
       <button onclick="quickAsk('Evaluate my idea: an app that helps students in Gujarat learn English speaking')">💡 Evaluate my idea</button>
@@ -199,7 +204,7 @@
           5. Keep the app open and in the foreground. Recognition availability and accuracy depend on your browser and device.<br>
           6. If debug shows nothing at all: mic is blocked by OS/browser — fix permission first.</div>
         <div class="steps"><b>🔑 Free Gemini key (2 mins):</b> <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> → Create API key → paste above → Save.</div>
-        <div class="steps"><b>🛡️ Safety rules (hard-coded):</b><br>• Never sends WhatsApp/email/calendar without your <b>Confirm</b> tap<br>• Browser speech recognition may send audio to its provider even with Privacy ON<br>• Gemini sends prompts when Privacy is OFF and a key is configured; app links share data with those services<br>• Mic off by default; Wake Word only when you enable it<br>• Set Wake Word OFF to stop wake listening; tap the mic again to stop manual listening</div>
+        <div class="steps"><b>🛡️ Safety rules (hard-coded):</b><br>• Never sends WhatsApp/email/calendar without your <b>Confirm</b> tap<br>• Browser speech recognition may send audio to its provider even with Privacy ON<br>• Gemini sends prompts when Privacy is OFF and a key is configured; app links share data with those services<br>• Mic off by default; Wake Word and sound interruption only run when enabled<br>• Sound interruption detects volume locally, not specific words; background noise may trigger it<br>• Set Wake Word OFF to stop wake listening; tap the mic again to stop manual listening</div>
       </div>
     </div>
   </div>
@@ -254,11 +259,66 @@ function speak(text){
     else{u.pitch=1.05;u.rate=1.0;}
     orb.classList.add('speaking');wave.classList.add('on');
     const finished=()=>{orb.classList.remove('speaking');wave.classList.remove('on');if(wakeMode&&!awaitingCommand)queueWake();};
+    u.onstart=()=>{interruptSpeechStart=performance.now();interruptLoudStart=0;};
     u.onend=finished;u.onerror=finished;
     speechSynthesis.speak(u);
   }catch(e){}
 }
 function testVoice(){speak(`At your service, ${sir()}. I am Jarvis, running in British butler mode. How may I assist you today?`);}
+
+// Local sound-level interruption; this detects sound, not the word “stop”.
+// Browser wake-word speech recognition is separate and can use a remote provider.
+let interruptStream=null, interruptContext=null, interruptAnalyser=null, interruptFrame=0;
+let interruptLoudStart=0, interruptSpeechStart=0;
+async function toggleInterruption(){
+  if(interruptStream){disableInterruption();return;}
+  const btn=$('interruptButton'), status=$('interruptStatus');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status.textContent='Microphone unavailable. Use Chrome on HTTPS and allow microphone access.';return;}
+  btn.disabled=true;
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio){stream.getTracks().forEach(t=>t.stop());throw new Error('This browser does not support local audio analysis.');}
+    interruptStream=stream;interruptContext=new Audio();
+    const source=interruptContext.createMediaStreamSource(stream);
+    interruptAnalyser=interruptContext.createAnalyser();interruptAnalyser.fftSize=1024;source.connect(interruptAnalyser);
+    if(interruptContext.state==='suspended')await interruptContext.resume();
+    btn.textContent='🎙️ Disable sound interruption';
+    status.textContent='Sound interruption ON. Speak over JARVIS to stop it. Headphones may reduce false stops. Mic stays on until disabled.';
+    stream.getAudioTracks().forEach(track=>track.addEventListener('ended',disableInterruption,{once:true}));
+    monitorInterruption();
+  }catch(e){disableInterruption();status.textContent='Could not start interruption: '+(e.message||e.name)+'. Check microphone permission.';}
+  finally{btn.disabled=false;}
+}
+function disableInterruption(){
+  cancelAnimationFrame(interruptFrame);
+  const stream=interruptStream;interruptStream=null;
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  const context=interruptContext;interruptContext=null;interruptAnalyser=null;
+  if(context)context.close().catch(()=>{});
+  interruptLoudStart=0;
+  $('interruptButton').textContent='🎙️ Enable sound interruption';
+  $('interruptStatus').textContent='Sound interruption OFF. Disable Wake Word separately to stop its microphone too.';
+}
+function stopSpeaking(){
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  orb.classList.remove('speaking');wave.classList.remove('on');interruptLoudStart=0;
+  // Some browsers do not fire an end event after cancellation.
+  if(wakeMode&&!awaitingCommand)queueWake();
+}
+function monitorInterruption(){
+  if(!interruptAnalyser)return;
+  const data=new Float32Array(interruptAnalyser.fftSize);
+  interruptAnalyser.getFloatTimeDomainData(data);
+  let energy=0;for(const sample of data)energy+=sample*sample;
+  const volume=Math.sqrt(energy/data.length),now=performance.now();
+  if('speechSynthesis' in window&&speechSynthesis.speaking&&now-interruptSpeechStart>300&&volume>0.045){
+    if(!interruptLoudStart)interruptLoudStart=now;
+    if(now-interruptLoudStart>300){stopSpeaking();$('interruptStatus').textContent='JARVIS stopped speaking. Sound interruption is still ON; disable it when finished.';}
+  }else interruptLoudStart=0;
+  interruptFrame=requestAnimationFrame(monitorInterruption);
+}
+window.addEventListener('pagehide',disableInterruption);
 
 // ---------- Speech Recognition ----------
 // Browser speech recognition may use a remote provider; ask before activating it.
