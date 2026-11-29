@@ -185,7 +185,7 @@
           <select id="callSir"><option value="on">🎩 "Sir" (like Iron Man)</option><option value="off">👤 By my name</option></select>
         </div>
         <div class="field"><label>Voice replies</label><select id="voiceToggle"><option value="on">🔊 On</option><option value="off">🔇 Off — text only</option></select></div>
-        <div class="field"><label>🧠 Gemini API Key (Free — for advanced idea coaching)</label><input id="geminiKey" type="password" placeholder="Paste free Gemini key (optional)">
+        <div class="field"><label>🧠 Gemini API Key (Free — for advanced idea coaching)</label><input id="geminiKey" type="password" placeholder="Paste Gemini key (optional)">
           <small>Without key: advanced offline idea coach. With key: even deeper analysis. Key stays in this browser only.</small></div>
         <div class="field"><label>👂 Wake Word</label>
           <select id="wakeToggle"><option value="off">Off — tap mic to talk</option><option value="on">On — say "Hey Jarvis" to wake</option></select>
@@ -491,7 +491,7 @@ async function getReply(text){
   if(/^help|what can you do/.test(t))return helpText();
   if(/thank/.test(t))return `Always a pleasure, ${sir()}. Anything else?`;
   if(settings.geminiKey && settings.privacy===false){ try{return await callGemini(text);}catch(e){return `I encountered an error with my Gemini brain, ${sir()} (${e.message}). Please check your key in Settings. My offline systems remain fully operational.`;} }
-  return `Very good, ${sir()}. "${text}" — I am currently in offline mode. For a full expert answer, add your free Gemini key in Settings, or ask me to evaluate an idea, schedule a task, or say "help" to see my capabilities.`;
+  return `Very good, ${sir()}. I am currently in offline mode. For a full expert answer, add your Gemini key in Settings, or ask me to evaluate an idea, schedule a task, or say "help" to see my capabilities.`;
 }
 function pick(a){return a[Math.floor(Math.random()*a.length)];}
 function helpText(){return `At your service, ${sir()}. My capabilities:\n\n🎤 TALK: Tap mic, or enable Wake Word and say "Hey Jarvis".\n💡 IDEA COACH: "Evaluate my idea: ..." — I give strengths, weaknesses, improvements & a score.\n📋 SCHEDULE: "Remind me to call mom at 6 pm".\n💬 WHATSAPP: "Send whatsapp message to Rahul saying hello" — I ALWAYS ask for confirmation first.\n📅 TODAY: "What is my schedule today?"\n🛡️ SAFETY: I never send anything without your Confirm tap.\n\nHow may I assist?`;}
@@ -508,13 +508,13 @@ function offlineIdeaCoach(idea){
   const score=Math.min(9,Math.max(4,Math.round(4+words/6)));
   const hasProblem=/problem|help|solve|need|pain/.test(idea.toLowerCase());
   const hasUser=/student|people|user|client|business|shop|farmer|teacher/.test(idea.toLowerCase());
-  return `💡 IDEA EVALUATION — At your service, ${sir()}\n\n📝 Your idea: "${idea}"\n\n⭐ OVERALL SCORE: ${score}/10\n${score>=7?'Strong concept, Sir. With refinement, this could be excellent.':'Promising start, Sir. Needs sharpening — see improvements below.'}\n\n✅ STRENGTHS:\n• Clear core concept — easy to explain to others\n• ${hasUser?'You have identified a target audience — excellent.':'Potential audience exists — define exactly WHO it serves'}\n• ${hasProblem?'You have identified a real problem — very good.':'Addresses a genuine need — validate with real people'}\n• Low cost to test a first version\n\n⚠️ WEAKNESSES / RISKS:\n• Competition: similar solutions may already exist — research them\n• Monetisation unclear: how will it earn money?\n• Execution risk: biggest risk is starting too big, too fast\n• Validation gap: idea is untested with real users\n\n🚀 HOW TO MAKE IT BETTER (5 improvements):\n1. NARROW THE USER: Pick ONE specific user (e.g. "Class 10 students in Gujarat") — not "everyone"\n2. ADD A UNIQUE TWIST: What makes yours 10x better than existing options? Name it clearly\n3. START WITH AN MVP: Smallest testable version in 7 days (even a WhatsApp group / Google Form)\n4. TALK TO 5 REAL PEOPLE: Ask "Would you pay ₹X for this?" — listen, do not pitch\n5. PRICING FROM DAY 1: Even ₹99/month proves willingness to pay\n\n🎯 MVP PLAN (next 7 days):\nDay 1-2: Interview 5 target users\nDay 3-4: Build simplest version (no-code is fine)\nDay 5-7: Test with 10 people, measure one metric\n\n⏭️ NEXT 24H ACTION: Write down your ONE target user + ONE problem in one sentence. Share it with me and I shall refine further.\n\n(Tip: Add free Gemini key in Settings for even deeper, personalised coaching.)`;
+  return `💡 IDEA EVALUATION — At your service, ${sir()}\n\n⭐ OVERALL SCORE: ${score}/10\n${score>=7?'Strong concept, Sir. With refinement, this could be excellent.':'Promising start, Sir. Needs sharpening — see improvements below.'}\n\n✅ STRENGTHS:\n• Clear core concept — easy to explain to others\n• ${hasUser?'You have identified a target audience — excellent.':'Potential audience exists — define exactly WHO it serves'}\n• ${hasProblem?'You have identified a real problem — very good.':'Addresses a genuine need — validate with real people'}\n• Low cost to test a first version\n\n⚠️ WEAKNESSES / RISKS:\n• Competition: similar solutions may already exist — research them\n• Monetisation unclear: how will it earn money?\n• Execution risk: biggest risk is starting too big, too fast\n• Validation gap: idea is untested with real users\n\n🚀 HOW TO MAKE IT BETTER (5 improvements):\n1. NARROW THE USER: Pick ONE specific user (e.g. "Class 10 students in Gujarat") — not "everyone"\n2. ADD A UNIQUE TWIST: What makes yours 10x better than existing options? Name it clearly\n3. START WITH AN MVP: Smallest testable version in 7 days (even a WhatsApp group / Google Form)\n4. TALK TO 5 REAL PEOPLE: Ask "Would you pay ₹X for this?" — listen, do not pitch\n5. PRICING FROM DAY 1: Even ₹99/month proves willingness to pay\n\n🎯 MVP PLAN (next 7 days):\nDay 1-2: Interview 5 target users\nDay 3-4: Build simplest version (no-code is fine)\nDay 5-7: Test with 10 people, measure one metric\n\n⏭️ NEXT 24H ACTION: Write down your ONE target user + ONE problem in one sentence. Share it with me and I shall refine further.\n\n(Tip: Add a Gemini key in Settings for even deeper, personalised coaching.)`;
 }
 async function callGeminiIdea(idea){
   const key=settings.geminiKey.trim();
-  const prompt=`You are JARVIS, a British butler AI assistant for ${name()}. Evaluate this idea with expert honesty. Structure your reply EXACTLY as:\n\n💡 IDEA EVALUATION\n📝 Summary (1 line)\n⭐ Score X/10 with reason\n✅ Strengths (3 bullets)\n⚠️ Weaknesses/Risks (3 bullets)\n🚀 5 concrete improvements to make it better\n🎯 MVP plan (3 steps)\n⏭️ Next 24h action\n\nBe specific, practical, and encouraging. Address user as Sir. Idea: "${idea}"`;
-  const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.7,maxOutputTokens:900}})});
+  const prompt=`You are JARVIS, a British butler AI assistant for ${name()}. Evaluate this idea with expert honesty. Structure your reply EXACTLY as:\n\n💡 IDEA EVALUATION\n⭐ Score X/10 with reason\n✅ Strengths (3 bullets)\n⚠️ Weaknesses/Risks (3 bullets)\n🚀 5 concrete improvements to make it better\n🎯 MVP plan (3 steps)\n⏭️ Next 24h action\n\nBe specific, practical, and encouraging. Do not repeat or quote the idea. Address user as Sir. Idea: "${idea}"`;
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent`;
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.7,maxOutputTokens:900}})});
   if(!r.ok)throw new Error('Gemini '+r.status);
   const j=await r.json(); const out=j?.candidates?.[0]?.content?.parts?.[0]?.text;
   if(!out)throw new Error('empty response');
@@ -522,10 +522,10 @@ async function callGeminiIdea(idea){
 }
 async function callGemini(text){
   const key=settings.geminiKey.trim();
-  const ctx=history.slice(-8).map(h=>h.role+': '+h.text).join('\n');
-  const prompt=`You are JARVIS, British butler AI assistant for ${name()}. Address him as Sir. Be concise, polite, insightful.\n\n${ctx}\n\nUser: ${text}\n\nReply as JARVIS:`;
-  const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.7,maxOutputTokens:600}})});
+  const ctx=history.slice(0,-1).slice(-8).map(h=>h.role+': '+h.text).join('\n');
+  const prompt=`You are JARVIS, British butler AI assistant for ${name()}. Address him as Sir. Be concise, polite, insightful. Do not repeat or quote the user’s question.\n\n${ctx}\n\nUser: ${text}\n\nReply as JARVIS:`;
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent`;
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.7,maxOutputTokens:600}})});
   if(!r.ok)throw new Error('Gemini '+r.status);
   const j=await r.json(); const out=j?.candidates?.[0]?.content?.parts?.[0]?.text;
   if(!out)throw new Error('empty response');
